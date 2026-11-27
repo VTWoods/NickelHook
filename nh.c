@@ -23,8 +23,10 @@
 // --- private api
 
 extern const struct nh NickelHook;
+// Default no-ops overridden by resources.c when linked; avoids undefined
+// hidden-weak ARM PIC relocations crashing during init/uninstall.
 __attribute__((weak, visibility("hidden"))) void nh_resources_install(void) {}
-extern void nh_resources_uninstalled(void) __attribute__((weak, visibility("hidden")));
+__attribute__((weak, visibility("hidden"))) void nh_resources_uninstalled(void) {}
 
 // nh_init is the main entry point for NickelHook which sets up the mod
 // according to the information in the external NickelHook struct and handles
@@ -510,7 +512,7 @@ nh_failsafe_t *nh_failsafe_create() {
     Dl_info info;
     NH_FAILSAFE_CHECK(dladdr(nh_failsafe_create, &info), "could not find own path");
     NH_FAILSAFE_CHECK(info.dli_fname, "dladdr did not return a filename");
-    char *d = strrchr(info.dli_fname, '.');
+    const char *d = strrchr(info.dli_fname, '.');
     NH_FAILSAFE_CHECK(!(d && !strcmp(d, ".failsafe")), "lib was loaded from the failsafe for some reason");
     NH_FAILSAFE_CHECK(realpath(info.dli_fname, fs->orig), "could not resolve %s", info.dli_fname);
 
@@ -568,7 +570,7 @@ void nh_failsafe_destroy(nh_failsafe_t *fs, int delay) {
 
 void nh_failsafe_uninstall(nh_failsafe_t *fs) {
     nh_log("(NickelHook) ... failsafe: info: deleting %s", fs->tmp);
-    if (unlink(fs->tmp) == 0 && nh_resources_uninstalled) nh_resources_uninstalled();
+    if (unlink(fs->tmp) == 0) nh_resources_uninstalled();
 }
 
 // --- File/directory deletion
