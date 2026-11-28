@@ -23,6 +23,7 @@
 // --- private api
 
 extern const struct nh NickelHook;
+__attribute__((weak, visibility("hidden"))) void nh_resources_install(void) {}
 extern void nh_resources_uninstalled(void) __attribute__((weak, visibility("hidden")));
 
 // nh_init is the main entry point for NickelHook which sets up the mod
@@ -211,6 +212,8 @@ void nh_init() {
 
         continue;
     }
+
+    nh_resources_install();
 
     if (nh->init) {
         nh_log("(NickelHook) calling next init");

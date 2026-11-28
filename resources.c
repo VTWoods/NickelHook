@@ -42,7 +42,7 @@ static bool write_file(const char *target, const unsigned char *data, size_t siz
 
 // The receipt sits beside the config directory on user storage. Removing the
 // directory still requests uninstall; only actual plugin removal clears it.
-__attribute__((constructor(200))) static void install_resources(void) {
+void nh_resources_install(void) {
     char parent[1024], marker[1024];
     if (!paths(parent, sizeof(parent), marker, sizeof(marker))) return;
     if (access(nh_resources.uninstall_file, F_OK) == 0) return;

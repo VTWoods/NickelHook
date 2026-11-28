@@ -16,6 +16,7 @@ struct nh_resources {
 };
 
 extern const struct nh_resources nh_resources;
-// NickelHook calls this after removing the library, so reinstall can seed again.
+// NickelHook calls these during init (after failsafe and hooks) and after uninstall.
+__attribute__((visibility("hidden"))) void nh_resources_install(void);
 __attribute__((visibility("hidden"))) void nh_resources_uninstalled(void);
 #endif
