@@ -28,7 +28,11 @@ static bool write_file(const char *target, const unsigned char *data, size_t siz
     if (!output) { close(fd); unlink(temporary); return false; }
     bool ok = fwrite(data, 1, size, output) == size;
     if (ok && fflush(output) != 0) ok = false;
-    if (ok && fchmod(fd, 0644) != 0) ok = false;
+    // Because mkstemp() just created fd owned by this process, fchmod(0644)
+    // only returns EPERM/ENOSYS/ENOTSUP on non-POSIX filesystems like FAT32
+    // (/mnt/onboard), where permissions are governed by mount options anyway.
+    // Real I/O or read-only errors still fail the write.
+    if (ok && fchmod(fd, 0644) != 0 && errno != EPERM && errno != ENOSYS && errno != ENOTSUP) ok = false;
     if (ok && fsync(fd) != 0) ok = false;
     if (fclose(output) != 0) ok = false;
     if (ok && rename(temporary, target) != 0) ok = false;
