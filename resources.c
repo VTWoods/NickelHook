@@ -10,17 +10,21 @@
 #include "resources.h"
 
 static bool paths(char *parent, size_t parent_size, char *marker, size_t marker_size) {
-    if (snprintf(parent, parent_size, "%s", nh_resources.config_dir) >= (int)parent_size)
-        return false;
+    if (!nh_resources.config_dir || !*nh_resources.config_dir) return false;
+    int len = snprintf(parent, parent_size, "%s", nh_resources.config_dir);
+    if (len < 0 || (size_t)len >= parent_size) return false;
+    while (len > 1 && parent[len - 1] == '/') parent[--len] = '\0';
     char *slash = strrchr(parent, '/');
     if (!slash || slash == parent || !slash[1]) return false;
     *slash = '\0';
-    return snprintf(marker, marker_size, "%s/.%s.initialized", parent, slash + 1) < (int)marker_size;
+    int mlen = snprintf(marker, marker_size, "%s/.%s.initialized", parent, slash + 1);
+    return mlen >= 0 && (size_t)mlen < marker_size;
 }
 
 static bool write_file(const char *target, const unsigned char *data, size_t size) {
     char temporary[1024];
-    if (snprintf(temporary, sizeof(temporary), "%s.install.XXXXXX", target) >= (int)sizeof(temporary))
+    int tlen = snprintf(temporary, sizeof(temporary), "%s.install.XXXXXX", target);
+    if (tlen < 0 || (size_t)tlen >= sizeof(temporary))
         return false;
     int fd = mkstemp(temporary);
     if (fd < 0) return false;
@@ -45,7 +49,8 @@ static bool write_file(const char *target, const unsigned char *data, size_t siz
 void nh_resources_install(void) {
     char parent[1024], marker[1024];
     if (!paths(parent, sizeof(parent), marker, sizeof(marker))) return;
-    if (access(nh_resources.uninstall_file, F_OK) == 0) return;
+    if (nh_resources.uninstall_file && access(nh_resources.uninstall_file, F_OK) == 0) return;
+    if (!nh_resources.files) return;
     struct stat status;
     if (lstat(marker, &status) == 0 || errno != ENOENT) return;
     if ((mkdir(parent, 0755) != 0 && errno != EEXIST) ||
@@ -55,7 +60,8 @@ void nh_resources_install(void) {
     }
     for (const struct nh_resource *file = nh_resources.files; file->name; ++file) {
         char target[1024];
-        if (snprintf(target, sizeof(target), "%s/%s", nh_resources.config_dir, file->name) >= (int)sizeof(target))
+        int len = snprintf(target, sizeof(target), "%s/%s", nh_resources.config_dir, file->name);
+        if (len < 0 || (size_t)len >= sizeof(target))
             return;
         if (lstat(target, &status) == 0) {
             if (S_ISREG(status.st_mode)) continue;
